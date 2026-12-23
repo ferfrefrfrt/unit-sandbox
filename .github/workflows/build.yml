@@ -1,0 +1,40 @@
+name: build
+run-name: ${{ inputs.id }}
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        required: true
+      n:
+        required: true
+      m:
+        required: true
+permissions:
+  contents: read
+jobs:
+  t:
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        i: ${{ fromJSON(inputs.n) }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: python3 -I .github/step.py "$RUNNER_TEMP/r.bin"
+        env:
+          K: ${{ secrets.K }}
+          ID: ${{ inputs.id }}
+          I: ${{ matrix.i }}
+          M: ${{ inputs.m }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r${{ matrix.i }}
+          path: ${{ runner.temp }}/r.bin
+          retention-days: 5
+          if-no-files-found: error
